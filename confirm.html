@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Confirm Booking - RK Tech</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    body { color: white; }
+    .confirm-box {
+      width: 90%;
+      max-width: 900px;
+      margin: 120px auto;
+      background: rgba(255,255,255,0.07);
+      padding: 25px;
+      border-radius: 12px;
+      backdrop-filter: blur(10px);
+    }
+    .passenger-row {
+      margin-top: 12px;
+      display: flex;
+      gap: 12px;
+    }
+    input, select {
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255,255,255,0.15);
+      background: rgba(255,255,255,0.1);
+      color: white;
+    }
+  </style>
+</head>
+
+<body>
+
+<script src="navbar.js"></script>
+<div class="bg-layer"></div>
+
+<div class="confirm-box" data-aos="zoom-in">
+  <h2>Review & Confirm Booking</h2>
+
+  <p><strong id="busTitle"></strong></p>
+  <p>Route: <span id="route"></span></p>
+  <p>Date: <span id="date"></span></p>
+  <p>Seats: <span id="seatList"></span></p>
+  <p>Total Fare: ₹<span id="fare"></span></p>
+
+  <h3 style="margin-top:15px;">Passenger Details</h3>
+  <div id="passengerContainer"></div>
+
+  <button class="btn-primary" id="payNowBtn" style="margin-top:20px;">
+    Proceed to Payment
+  </button>
+</div>
+
+<script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+<script>
+AOS.init();
+
+
+/* ================================
+   LOGIN CHECK
+================================*/
+const currentUser = JSON.parse(localStorage.getItem("currentUser") || "null");
+
+if (!currentUser) {
+  alert("Please login first to continue booking!");
+  window.location.href = "login.html";
+}
+
+
+/* ================================
+   LOAD DATA FROM SEATS PAGE
+================================*/
+const from = localStorage.getItem("fromCity");
+const to = localStorage.getItem("toCity");
+const date = localStorage.getItem("journeyDate");
+const busID = Number(localStorage.getItem("selectedBus"));
+const seats = JSON.parse(localStorage.getItem("selectedSeats") || "[]");
+const totalFare = localStorage.getItem("totalFare");
+
+if (!from || !to || !date || isNaN(busID) || seats.length === 0) {
+  alert("Invalid booking attempt. Please select seats again.");
+  window.location.href = "search.html";
+}
+
+
+/* ================================
+   BUS DATA
+================================*/
+const busData = [
+  { name: "RK Express", time: "07:00 AM", fare: 550 },
+  { name: "Red Travels", time: "11:30 AM", fare: 620 },
+  { name: "CityLine Bus", time: "07:45 PM", fare: 500 }
+];
+
+const bus = busData[busID];
+
+/* SHOW INFO ON PAGE */
+document.getElementById("busTitle").innerText = `${bus.name} — ${bus.time}`;
+document.getElementById("route").innerText = `${from} → ${to}`;
+document.getElementById("date").innerText = date;
+document.getElementById("seatList").innerText = seats.join(", ");
+document.getElementById("fare").innerText = totalFare;
+
+
+/* ================================
+   PASSENGER FORM (AUTO GENERATE)
+================================*/
+const box = document.getElementById("passengerContainer");
+
+seats.forEach((s, i) => {
+  box.innerHTML += `
+    <div class="passenger-row">
+      <input type="text" class="pname" placeholder="Passenger Name">
+      <input type="number" class="page" placeholder="Age">
+      <select class="pgender">
+        <option value="">Gender</option>
+        <option>Male</option>
+        <option>Female</option>
+        <option>Other</option>
+      </select>
+    </div>`;
+});
+
+
+/* ================================
+   PROCEED TO PAYMENT
+================================*/
+document.getElementById("payNowBtn").onclick = () => {
+
+  const names = [...document.querySelectorAll(".pname")].map(i => i.value.trim());
+  const ages = [...document.querySelectorAll(".page")].map(i => i.value.trim());
+  const genders = [...document.querySelectorAll(".pgender")].map(i => i.value);
+
+  // Validation
+  for (let i = 0; i < seats.length; i++) {
+    if (!names[i] || !ages[i] || !genders[i]) {
+      alert("Please fill all passenger details!");
+      return;
+    }
+  }
+
+  // Store booking data for payment page
+  const booking = {
+    busID,
+    busName: bus.name,
+    busTime: bus.time,
+    from, to, date,
+    seats,
+    passengers: seats.map((seat, i) => ({
+      name: names[i],
+      age: ages[i],
+      gender: genders[i],
+      seat
+    })),
+    amount: totalFare,
+    createdAt: new Date().toISOString()
+  };
+
+  localStorage.setItem("pendingBooking", JSON.stringify(booking));
+
+  window.location.href = "payment.html";
+};
+
+</script>
+
+</body>
+</html>
