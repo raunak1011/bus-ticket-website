@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Select Seats - RK Tech</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css">
+  <link rel="stylesheet" href="style.css">
+
+  <style>
+    body { color:white; }
+
+    .seat-wrapper {
+      width: 90%;
+      max-width: 900px;
+      margin: 100px auto;
+      padding: 30px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 15px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 18px rgba(0,0,0,0.5);
+    }
+
+    .seats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 70px);
+      gap: 12px;
+      justify-content: center;
+      margin-top: 30px;
+    }
+
+    .seat {
+      width: 65px;
+      height: 65px;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      background: #46ff59; /* GREEN - available */
+      border: 2px solid rgba(255,255,255,0.3);
+      border-radius: 10px;
+      cursor:pointer;
+      user-select:none;
+      transition:0.2s;
+      font-weight:700;
+    }
+
+    .seat.selected {
+      background:#00a2ff; /* BLUE */
+      color:white;
+      border-color:white;
+      box-shadow:0 0 12px #00a2ff;
+    }
+
+    .seat.booked {
+      background:#ff3b3b !important; /* RED */
+      color:white;
+      border-color:red !important;
+      cursor:not-allowed !important;
+      opacity:0.7;
+    }
+
+    .window-seat {
+      box-shadow:0 0 10px #00fff2;
+      border-color:#00fff2;
+    }
+
+    .aisle {
+      width:65px;
+      height:65px;
+      background:transparent;
+    }
+
+  </style>
+</head>
+
+<body>
+
+<script src="navbar.js"></script>
+<div class="bg-layer"></div>
+
+<div class="seat-wrapper" data-aos="zoom-in">
+
+  <h2 style="text-align:center;">Select Your Seats</h2>
+  <p id="busInfo" style="text-align:center; opacity:0.9;"></p>
+
+  <div class="seats-grid" id="seatsGrid"></div>
+
+  <div style="text-align:center; margin-top:20px;">
+    <p>Selected Seats: <span id="selectedCount">0</span></p>
+    <p>Total Fare: ₹<span id="totalFare">0</span></p>
+    <button class="btn-primary" id="proceedBtn">Proceed to Confirm</button>
+  </div>
+
+</div>
+
+<script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+<script>
+AOS.init();
+
+/* LOGIN CHECK */
+const currentUser = JSON.parse(localStorage.getItem("currentUser") || "null");
+if (!currentUser) {
+  alert("Please login first!");
+  window.location.href = "login.html";
+}
+
+/* LOAD SEARCH + BUS INFO */
+const from = localStorage.getItem("fromCity");
+const to = localStorage.getItem("toCity");
+const date = localStorage.getItem("journeyDate");
+const busID = Number(localStorage.getItem("selectedBus"));
+
+if (!from || !to || !date || isNaN(busID)) {
+  alert("Invalid selection!");
+  window.location.href = "search.html";
+}
+
+const busData = [
+  { name:"RK Express", time:"07:00 AM", fare:550 },
+  { name:"Red Travels", time:"11:30 AM", fare:620 },
+  { name:"CityLine Bus", time:"07:45 PM", fare:500 }
+];
+const bus = busData[busID];
+
+document.getElementById("busInfo").innerHTML =
+  `${bus.name} | ${bus.time}<br>${from} ➝ ${to} on ${date}`;
+
+/* 🔥 GET BOOKED SEATS (bus + date based) */
+const seatKey = `bookedSeats_${busID}_${date}`;
+let bookedSeats = JSON.parse(localStorage.getItem(seatKey) || "[]");
+
+const seatsGrid = document.getElementById("seatsGrid");
+const selectedSeats = [];
+const fare = bus.fare;
+
+let seatNo = 1;
+
+/* CREATE SEAT */
+function makeSeat(isWindow=false) {
+  const seat = document.createElement("div");
+  seat.className = "seat";
+  seat.innerText = seatNo;
+
+  if (isWindow) seat.classList.add("window-seat");
+
+  if (bookedSeats.includes(seatNo)) {
+    seat.classList.add("booked");
+  }
+
+  seat.addEventListener("click", () => {
+    if (seat.classList.contains("booked")) return;
+
+    seat.classList.toggle("selected");
+
+    if (selectedSeats.includes(seatNo)) {
+      selectedSeats.splice(selectedSeats.indexOf(seatNo), 1);
+    } else {
+      selectedSeats.push(seatNo);
+    }
+
+    document.getElementById("selectedCount").innerText = selectedSeats.length;
+    document.getElementById("totalFare").innerText = selectedSeats.length * fare;
+  });
+
+  seatsGrid.appendChild(seat);
+  seatNo++;
+}
+
+/* AISLE */
+function addAisle() {
+  const a = document.createElement("div");
+  a.className = "aisle";
+  seatsGrid.appendChild(a);
+}
+
+/* HUSKY LAYOUT (6 rows + last 5 seats) */
+for (let r = 1; r <= 6; r++) {
+  makeSeat(true);  // left window
+  makeSeat(false); // left normal
+  addAisle();
+  makeSeat(true);  // right window
+}
+
+/* LAST ROW (5 seats) */
+makeSeat(true);
+makeSeat(false);
+makeSeat(false);
+makeSeat(false);
+makeSeat(true);
+
+/* PROCEED BUTTON */
+document.getElementById("proceedBtn").addEventListener("click", () => {
+
+  if (selectedSeats.length === 0) {
+    alert("Select at least 1 seat!");
+    return;
+  }
+
+  localStorage.setItem("selectedSeats", JSON.stringify(selectedSeats));
+  localStorage.setItem("totalFare", selectedSeats.length * fare);
+
+  window.location.href = "confirm.html";
+});
+</script>
+
+</body>
+</html>

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Signup - RK Tech</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <main class="signup-page">
+    <div class="bg-layer"></div>
+
+    <nav class="top-nav">
+      <div class="logo"><h1>RK Tech</h1></div>
+      <div class="nav-links">
+        <a href="index.html">Home</a>
+        <a href="login.html">Login</a>
+      </div>
+    </nav>
+
+    <section class="signup-card-wrapper">
+      <div class="signup-card" data-aos="zoom-in" data-aos-duration="900">
+
+        <div class="signup-left">
+          <div class="bus-icon">🚌</div>
+          <h3>Create your account</h3>
+          <p>Join RK Tech and book your tickets effortlessly.</p>
+        </div>
+
+        <form id="signupForm" class="signup-form" novalidate>
+          <h2>Create Account</h2>
+
+          <label>Full Name</label>
+          <input type="text" id="name" required>
+
+          <label>Email</label>
+          <input type="email" id="email" required>
+
+          <label>Mobile Number</label>
+          <input type="text" id="mobile" maxlength="10" required>
+
+          <label>Password</label>
+          <input type="password" id="password" required>
+
+          <label>Confirm Password</label>
+          <input type="password" id="cpassword" required>
+
+          <button type="submit" class="btn-primary">Sign Up</button>
+
+          <p class="login-link">
+            Already have an account?
+            <a href="login.html">Login</a>
+          </p>
+        </form>
+
+      </div>
+    </section>
+
+    <footer class="page-footer">
+      <p>© <span id="year"></span> RK Tech — All rights reserved</p>
+    </footer>
+
+  </main>
+
+  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+
+  <script>
+    AOS.init({ once: true });
+    document.getElementById("year").textContent = new Date().getFullYear();
+
+    // SIGNUP
+    document.getElementById("signupForm").addEventListener("submit", function(e){
+      e.preventDefault();
+
+      // Get values FIRST (correct order)
+      const name = document.getElementById("name").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const mobile = document.getElementById("mobile").value.trim();
+      const password = document.getElementById("password").value.trim();
+      const cpassword = document.getElementById("cpassword").value.trim();
+
+      // Validation
+      if(!name || !email || !mobile || !password || !cpassword){
+        alert("All fields are required!");
+        return;
+      }
+
+      const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if(!emailPattern.test(email)){
+        alert("Invalid Email!");
+        return;
+      }
+
+      if(mobile.length !== 10 || isNaN(mobile)){
+        alert("Invalid 10-digit mobile number!");
+        return;
+      }
+
+      if(password !== cpassword){
+        alert("Passwords do not match!");
+        return;
+      }
+
+      // Read users DB
+      const users = JSON.parse(localStorage.getItem("users") || "[]");
+
+      // check duplicate
+      const exists = users.some(u =>
+        u.email === email || u.mobile === mobile
+      );
+
+      if(exists){
+        alert("Email or Mobile already exists!");
+        return;
+      }
+
+      // Create new user object
+      const newUser = {
+        name,
+        email,
+        mobile,
+        password
+      };
+
+      users.push(newUser);
+      localStorage.setItem("users", JSON.stringify(users));
+
+      // login instantly
+      localStorage.setItem("currentUser", JSON.stringify(newUser));
+
+      alert("Signup successful!");
+      window.location.href = "index.html";
+    });
+  </script>
+
+</body>
+</html>

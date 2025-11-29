@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings - RK Tech</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+  <link rel="stylesheet" href="style.css" />
+
+  <style>
+    /* Booking Cards Clean Layout */
+    .bookings-wrapper {
+      width: 95%;
+      max-width: 1000px;
+      margin: 120px auto;
+      background: rgba(255,255,255,0.07);
+      padding: 30px;
+      border-radius: 14px;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 10px 35px rgba(0,0,0,0.5);
+      color: white;
+    }
+
+    .booking-card {
+      background: rgba(255,255,255,0.12);
+      padding: 20px;
+      border-radius: 12px;
+      border: 1px solid rgba(255,255,255,0.2);
+      margin-bottom: 25px;
+      backdrop-filter: blur(12px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+    }
+
+    .booking-card h3 {
+      margin-bottom: 12px;
+      font-size: 1.3rem;
+      color: #00c8ff;
+      border-bottom: 1px solid rgba(255,255,255,0.2);
+      padding-bottom: 8px;
+    }
+
+    .booking-card p {
+      margin: 6px 0;
+      font-size: 1rem;
+    }
+
+    .card-actions {
+      margin-top: 15px;
+      display: flex;
+      gap: 12px;
+    }
+
+    .btn-small {
+      padding: 8px 14px;
+      border-radius: 8px;
+      background: #0a8bff;
+      color: #fff;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+
+    .btn-small.gray {
+      background: transparent;
+      border: 1px solid rgba(255,255,255,0.3);
+    }
+  </style>
+
+</head>
+
+<body>
+  <script src="navbar.js"></script>
+
+  <div class="bg-layer"></div>
+
+  <main class="bookings-wrapper" data-aos="zoom-in">
+    <h2>My Bookings</h2>
+    <div id="bookingList"></div>
+  </main>
+
+  <script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+  <script>
+    AOS.init();
+
+    /* USER LOGIN CHECK */
+    const currentUser = JSON.parse(localStorage.getItem("currentUser") || "null");
+
+    if (!currentUser) {
+      alert("Please login to see your bookings.");
+      window.location.href = "login.html";
+    }
+
+    const listDiv = document.getElementById("bookingList");
+
+    function loadBookings() {
+      const bookings = JSON.parse(localStorage.getItem("bookings") || "[]");
+
+      const myBookings = bookings.filter(b => b.userEmail === currentUser.email);
+
+      if (myBookings.length === 0) {
+        listDiv.innerHTML = `<p>No bookings found.</p>`;
+        return;
+      }
+
+      listDiv.innerHTML = "";
+
+      myBookings.forEach((b, i) => {
+        listDiv.innerHTML += `
+          <div class="booking-card">
+            <h3>Booking #${i + 1}</h3>
+
+            <p><strong>PNR:</strong> ${b.pnr}</p>
+            <p><strong>Route:</strong> ${b.from} → ${b.to}</p>
+            <p><strong>Date:</strong> ${b.journeyDate}</p>
+            <p><strong>Bus:</strong> ${b.busName} (${b.busTime})</p>
+            <p><strong>Seats:</strong> ${b.seats.join(", ")}</p>
+            <p><strong>Amount:</strong> ₹${b.amount}</p>
+
+            <div class="card-actions">
+              <button class="btn-small" onclick='viewTicket("${b.pnr}")'>View Ticket</button>
+              <button class="btn-small gray" onclick='deleteBooking("${b.pnr}")'>Delete</button>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    loadBookings();
+
+    /* DELETE BOOKING */
+    function deleteBooking(pnr) {
+      let bookings = JSON.parse(localStorage.getItem("bookings") || "[]");
+
+      bookings = bookings.filter(
+        b => !(b.userEmail === currentUser.email && b.pnr === pnr)
+      );
+
+      localStorage.setItem("bookings", JSON.stringify(bookings));
+      loadBookings();
+    }
+
+    /* VIEW TICKET POPUP */
+    function viewTicket(pnr) {
+      const bookings = JSON.parse(localStorage.getItem("bookings") || "[]");
+      const b = bookings.find(
+        x => x.pnr === pnr && x.userEmail === currentUser.email
+      );
+
+      if (!b) return alert("Ticket not found!");
+
+      const w = window.open("", "_blank", "width=800,height=800");
+
+      w.document.write(`
+        <html>
+          <head><title>${b.pnr} - Ticket</title></head>
+          <style>
+            body { font-family: Arial; padding: 20px; }
+            .card { border:1px solid #000; padding:18px; border-radius:8px; }
+            .row { display:flex; justify-content:space-between; margin:6px 0; }
+          </style>
+          <body>
+            <div class="card">
+              <h2>RK Tech - Ticket</h2>
+              <p><strong>PNR:</strong> ${b.pnr}</p>
+              <div class="row">
+                <div><strong>From:</strong> ${b.from}</div>
+                <div><strong>To:</strong> ${b.to}</div>
+              </div>
+              <p><strong>Date:</strong> ${b.journeyDate}</p>
+              <p><strong>Bus:</strong> ${b.busName} (${b.busTime})</p>
+              <p><strong>Seats:</strong> ${b.seats.join(", ")}</p>
+              <p><strong>Amount Paid:</strong> ₹${b.amount}</p>
+              <hr/>
+              <h3>Passengers</h3>
+              ${b.passengers.map((p,i)=>`
+                <p>${i+1}. ${p.name} — Age ${p.age}, ${p.gender} — Seat ${b.seats[i]}</p>
+              `).join("")}
+              <p style="margin-top:12px;font-size:0.85rem;color:#444">
+                Generated on ${new Date(b.createdAt).toLocaleString()}
+              </p>
+            </div>
+          </body>
+        </html>
+      `);
+
+      w.document.close();
+      setTimeout(()=> w.print(), 400);
+    }
+  </script>
+</body>
+</html>

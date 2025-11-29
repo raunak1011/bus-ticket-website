@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Payment - RK Tech</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/aos@next/dist/aos.css" />
+  <link rel="stylesheet" href="style.css" />
+
+  <style>
+    body { color:white; }
+    .pay-box {
+      width:90%;
+      max-width:600px;
+      margin:120px auto;
+      background:rgba(255,255,255,0.07);
+      padding:25px;
+      border-radius:12px;
+      backdrop-filter:blur(10px);
+    }
+    input{
+      width:100%;
+      padding:12px;
+      margin-top:10px;
+      background:rgba(255,255,255,0.12);
+      border:1px solid rgba(255,255,255,0.2);
+      border-radius:8px;
+      color:white;
+    }
+  </style>
+</head>
+
+<body>
+
+<script src="navbar.js"></script>
+<div class="bg-layer"></div>
+
+<div class="pay-box" data-aos="zoom-in">
+
+  <h2>Card Payment</h2>
+
+  <input type="text" id="cardNumber" placeholder="Card Number (16 digits)" maxlength="16">
+  <input type="text" id="expiry" placeholder="MM/YY" maxlength="5">
+  <input type="text" id="cvv" placeholder="CVV" maxlength="3">
+
+  <button class="btn-primary" id="payBtn" style="margin-top:15px;">Pay Now</button>
+
+</div>
+
+<script src="https://unpkg.com/aos@next/dist/aos.js"></script>
+<script>
+AOS.init();
+
+/* ===========================
+   FETCH PENDING BOOKING
+=========================== */
+const pending = JSON.parse(localStorage.getItem("pendingBooking") || "null");
+const currentUser = JSON.parse(localStorage.getItem("currentUser") || "null");
+
+if (!pending || !currentUser) {
+  alert("No booking found!");
+  window.location.href = "index.html";
+}
+
+/* ===========================
+         PAYMENT LOGIC
+=========================== */
+document.getElementById("payBtn").onclick = () => {
+  
+  const cn = cardNumber.value.trim();
+  const ex = expiry.value.trim();
+  const cv = cvv.value.trim();
+
+  // Simple Card Validation
+  if (cn.length !== 16 || isNaN(cn)) return alert("Invalid card number");
+  if (ex.length !== 5 || !ex.includes("/")) return alert("Invalid expiry");
+  if (cv.length !== 3 || isNaN(cv)) return alert("Invalid CVV");
+
+  /* ===========================
+        SAVE FINAL BOOKING
+  ============================ */
+  let bookings = JSON.parse(localStorage.getItem("bookings") || "[]");
+
+  // UNIQUE PNR
+  const pnr = "RK" + Math.floor(100000 + Math.random() * 900000);
+
+  const finalBooking = {
+    pnr,
+    userEmail: currentUser.email,
+    busID: pending.busID,
+    busName: pending.busName,
+    busTime: pending.busTime,
+    from: pending.from,
+    to: pending.to,
+    journeyDate: pending.date,
+    seats: pending.seats,
+    passengers: pending.passengers,
+    amount: pending.amount,
+    createdAt: pending.createdAt
+  };
+
+  bookings.push(finalBooking);
+  localStorage.setItem("bookings", JSON.stringify(bookings));
+
+  /* ===========================
+       SAVE BOOKED SEATS
+     (BUS + DATE SPECIFIC)
+  ============================ */
+
+  const bookedKey = `bookedSeats_${pending.busID}_${pending.date}`;
+  let bookedSeatsLS = JSON.parse(localStorage.getItem(bookedKey) || "[]");
+
+  pending.seats.forEach(s => {
+    if (!bookedSeatsLS.includes(s)) bookedSeatsLS.push(s);
+  });
+
+  localStorage.setItem(bookedKey, JSON.stringify(bookedSeatsLS));
+
+  // Remove temp pending booking
+  localStorage.removeItem("pendingBooking");
+
+  alert("Payment Successful! Booking Confirmed.");
+  window.location.href = "my-bookings.html";
+};
+</script>
+
+</body>
+</html>
